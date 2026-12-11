@@ -1,0 +1,39 @@
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gym_staff_role') THEN
+        CREATE ROLE gym_staff_role NOLOGIN;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gym_app_user') THEN
+        CREATE ROLE gym_app_user LOGIN PASSWORD 'gym_app_pass';
+    END IF;
+END
+$$;
+
+REVOKE ALL ON DATABASE gym_db FROM PUBLIC;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC;
+
+GRANT CONNECT ON DATABASE gym_db TO gym_staff_role;
+GRANT USAGE ON SCHEMA public TO gym_staff_role;
+
+REVOKE INSERT, UPDATE, DELETE ON admin, staff, membership_plan, member, membership, payment, attendance FROM gym_staff_role;
+GRANT SELECT ON membership_plan, member, membership, payment, attendance, activity_log TO gym_staff_role;
+
+GRANT INSERT ON activity_log TO gym_staff_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO gym_staff_role;
+
+GRANT EXECUTE ON FUNCTION fn_get_plans() TO gym_staff_role;
+GRANT EXECUTE ON FUNCTION fn_get_members(VARCHAR) TO gym_staff_role;
+
+GRANT EXECUTE ON PROCEDURE sp_create_member(INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT) TO gym_staff_role;
+GRANT EXECUTE ON PROCEDURE sp_update_member(INT, INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT) TO gym_staff_role;
+GRANT EXECUTE ON PROCEDURE sp_delete_member(INT, INT) TO gym_staff_role;
+
+ALTER PROCEDURE sp_create_member(INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT) SECURITY DEFINER;
+ALTER PROCEDURE sp_update_member(INT, INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT) SECURITY DEFINER;
+ALTER PROCEDURE sp_delete_member(INT, INT) SECURITY DEFINER;
+
+GRANT gym_staff_role TO gym_app_user;
