@@ -1,0 +1,30 @@
+:root {
+  --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-primary: #5057ba;
+  --bs-primary-rgb: 80, 87, 186;
+  --bs-link-color-rgb: 80, 87, 186;
+  --app-sidebar-width: 260px;
+}
+
+body { background-color: var(--bs-tertiary-bg); }
+
+/* Layout: nav stays put, only <main> scrolls */
+.app-sidebar { --bs-offcanvas-width: var(--app-sidebar-width); }
+.min-h-0 { min-height: 0; }
+
+.nav-pills {
+  --bs-nav-pills-link-active-bg: rgba(var(--bs-primary-rgb), .12);
+  --bs-nav-pills-link-active-color: var(--bs-primary);
+}
+.nav-pills .nav-link { color: var(--bs-body-color); }
+.nav-pills .nav-link:hover:not(.active) { background-color: var(--bs-tertiary-bg); }
+.nav-pills .nav-link.active { font-weight: 600; }
+
+.btn-primary {
+  --bs-btn-bg: #5057ba; --bs-btn-border-color: #5057ba;
+  --bs-btn-hover-bg: #444aa0; --bs-btn-hover-border-color: #444aa0;
+  --bs-btn-active-bg: #3d4390; --bs-btn-active-border-color: #3d4390;
+  --bs-btn-disabled-bg: #5057ba; --bs-btn-disabled-border-color: #5057ba;
+}
+
+.stat-value { font-size: clamp(3rem, 6vw, 5rem); font-weight: 300; line-height: 1.1; }

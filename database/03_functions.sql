@@ -11,6 +11,36 @@ RETURNS SETOF member LANGUAGE sql STABLE AS $$
     ORDER BY member_id DESC;
 $$;
 
+CREATE OR REPLACE FUNCTION fn_get_member_list(p_search VARCHAR DEFAULT NULL)
+RETURNS TABLE (
+    member_id INT,
+    member_code VARCHAR,
+    full_name TEXT,
+    plan_name VARCHAR,
+    expiration_date DATE,
+    status VARCHAR
+) LANGUAGE sql STABLE AS $$
+    SELECT
+        m.member_id,
+        m.member_code,
+        m.first_name || ' ' || m.last_name AS full_name,
+        mp.plan_name,
+        ms.expiration_date,
+        ms.status
+    FROM member m
+    LEFT JOIN LATERAL (
+        SELECT plan_id, expiration_date, status
+        FROM membership
+        WHERE member_id = m.member_id
+        ORDER BY expiration_date DESC, membership_id DESC
+        LIMIT 1
+    ) ms ON true
+    LEFT JOIN membership_plan mp ON ms.plan_id = mp.plan_id
+    WHERE p_search IS NULL
+       OR CONCAT_WS(' ', m.member_code, m.first_name, m.last_name) ILIKE '%' || TRIM(p_search) || '%'
+    ORDER BY m.member_id DESC;
+$$;
+
 CREATE OR REPLACE FUNCTION fn_get_memberships(p_status VARCHAR DEFAULT NULL)
 RETURNS TABLE (
     membership_id INT,

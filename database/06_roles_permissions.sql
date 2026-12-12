@@ -20,13 +20,15 @@ GRANT CONNECT ON DATABASE gym_db TO gym_staff_role;
 GRANT USAGE ON SCHEMA public TO gym_staff_role;
 
 REVOKE INSERT, UPDATE, DELETE ON admin, staff, membership_plan, member, membership, payment, attendance FROM gym_staff_role;
-GRANT SELECT ON membership_plan, member, membership, payment, attendance, activity_log TO gym_staff_role;
+GRANT SELECT ON admin, staff, membership_plan, member, membership, payment, attendance, activity_log TO gym_staff_role;
+GRANT UPDATE (password) ON admin, staff TO gym_staff_role;
 
 GRANT INSERT ON activity_log TO gym_staff_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO gym_staff_role;
 
 GRANT EXECUTE ON FUNCTION fn_get_plans() TO gym_staff_role;
 GRANT EXECUTE ON FUNCTION fn_get_members(VARCHAR) TO gym_staff_role;
+GRANT EXECUTE ON FUNCTION fn_get_member_list(VARCHAR) TO gym_staff_role;
 GRANT EXECUTE ON FUNCTION fn_get_memberships(VARCHAR) TO gym_staff_role;
 GRANT EXECUTE ON FUNCTION fn_get_payments(INT) TO gym_staff_role;
 GRANT EXECUTE ON FUNCTION fn_get_dashboard_stats() TO gym_staff_role;
