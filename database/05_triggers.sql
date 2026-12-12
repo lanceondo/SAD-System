@@ -14,13 +14,21 @@ BEGIN
         RETURN NEW;
 
     ELSIF TG_OP = 'UPDATE' THEN
-        INSERT INTO activity_log (staff_id, activity_type, description)
-        VALUES (v_staff_id, 'UPDATE_MEMBER', 'Updated member ID ' || NEW.member_id || ' (' || NEW.first_name || ' ' || NEW.last_name || ')');
+        IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+            INSERT INTO activity_log (staff_id, activity_type, description)
+            VALUES (v_staff_id, 'TRASH_MEMBER', 'Moved member ' || NEW.member_code || ' (' || NEW.first_name || ' ' || NEW.last_name || ') to trash');
+        ELSIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
+            INSERT INTO activity_log (staff_id, activity_type, description)
+            VALUES (v_staff_id, 'RESTORE_MEMBER', 'Restored member ' || NEW.member_code || ' (' || NEW.first_name || ' ' || NEW.last_name || ') from trash');
+        ELSE
+            INSERT INTO activity_log (staff_id, activity_type, description)
+            VALUES (v_staff_id, 'UPDATE_MEMBER', 'Updated member ID ' || NEW.member_id || ' (' || NEW.first_name || ' ' || NEW.last_name || ')');
+        END IF;
         RETURN NEW;
 
     ELSIF TG_OP = 'DELETE' THEN
         INSERT INTO activity_log (staff_id, activity_type, description)
-        VALUES (v_staff_id, 'DELETE_MEMBER', 'Deleted member ID ' || OLD.member_id || ' (' || OLD.member_code || ')');
+        VALUES (v_staff_id, 'DELETE_MEMBER', 'Permanently deleted member ID ' || OLD.member_id || ' (' || OLD.member_code || ')');
         RETURN OLD;
     END IF;
 

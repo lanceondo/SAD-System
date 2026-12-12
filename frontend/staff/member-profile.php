@@ -9,7 +9,7 @@ $pdo = getDbConnection();
 
 $id = (int) ($_GET['id'] ?? 0);
 $stmt = $pdo->prepare(
-    'SELECT m.*, ms.expiration_date
+  'SELECT m.*, ms.expiration_date
      FROM member m
      LEFT JOIN LATERAL (
          SELECT x.expiration_date FROM membership x
@@ -20,38 +20,39 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([':id' => $id]);
 $m = $stmt->fetch();
+$isTrashed = !empty($m['deleted_at']);
 
 if (!$m) {
-    http_response_code(404);
-    echo 'Member not found.';
-    exit;
+  http_response_code(404);
+  echo 'Member not found.';
+  exit;
 }
 
 $plans = $pdo->query('SELECT plan_name, price FROM fn_get_plans()')->fetchAll();
 $paid = null;
 if (isset($_GET['paid'])) {
-    $stmt = $pdo->prepare(
-        'SELECT p.amount, p.payment_method, p.payment_type, pl.plan_name, ms.expiration_date
+  $stmt = $pdo->prepare(
+    'SELECT p.amount, p.payment_method, p.payment_type, pl.plan_name, ms.expiration_date
          FROM payment p
          JOIN membership ms      ON ms.membership_id = p.membership_id
          JOIN membership_plan pl ON pl.plan_id = ms.plan_id
          WHERE ms.member_id = :id
          ORDER BY p.payment_datetime DESC, p.transaction_id DESC
          LIMIT 1'
-    );
-    $stmt->execute([':id' => $id]);
-    $paid = $stmt->fetch() ?: null;
+  );
+  $stmt->execute([':id' => $id]);
+  $paid = $stmt->fetch() ?: null;
 }
 
 $phone = $m['contact_number'] === '-' ? '' : $m['contact_number'];
 $email = $m['email'] === '-' ? '' : $m['email'];
 $exp   = $m['expiration_date'];
 if ($exp === null) {
-    $badge = '<span class="badge text-bg-secondary">No plan</span>';
+  $badge = '<span class="badge text-bg-secondary">No plan</span>';
 } elseif ($exp < date('Y-m-d')) {
-    $badge = '<span class="badge text-bg-danger">Expired</span>';
+  $badge = '<span class="badge text-bg-danger">Expired</span>';
 } else {
-    $badge = '<span class="badge text-bg-success">Active</span>';
+  $badge = '<span class="badge text-bg-success">Active</span>';
 }
 
 require __DIR__ . '/../includes/header.php';
@@ -65,38 +66,57 @@ require __DIR__ . '/../includes/header.php';
     Membership now runs until <strong><?= date('m-d-Y', strtotime($paid['expiration_date'])) ?></strong>.
   </div>
 <?php endif; ?>
-<div class="card shadow-sm mb-4"><div class="card-body">
-  <div class="row g-4 align-items-center">
-    <div class="col-12 col-md order-2 order-md-1">
-      <dl class="row mb-0">
-        <dt class="col-sm-3">Name</dt><dd class="col-sm-9"><?= htmlspecialchars($m['first_name'] . ' ' . $m['last_name']) ?></dd>
-        <dt class="col-sm-3">Phone</dt><dd class="col-sm-9"><?= htmlspecialchars($phone ?: '—') ?></dd>
-        <dt class="col-sm-3">Email</dt><dd class="col-sm-9"><?= htmlspecialchars($email ?: '—') ?></dd>
-        <dt class="col-sm-3">Address</dt><dd class="col-sm-9"><?= htmlspecialchars($m['address']) ?></dd>
-        <dt class="col-sm-3">Member since</dt><dd class="col-sm-9"><?= date('m-d-Y', strtotime($m['registration_date'])) ?></dd>
-        <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><?= $badge ?></dd>
-        <dt class="col-sm-3">Expire</dt><dd class="col-sm-9"><?= $exp ? date('m-d-Y', strtotime($exp)) : '—' ?></dd>
-      </dl>
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="row g-4 align-items-center">
+      <div class="col-12 col-md order-2 order-md-1">
+        <dl class="row mb-0">
+          <dt class="col-sm-3">Name</dt>
+          <dd class="col-sm-9"><?= htmlspecialchars($m['first_name'] . ' ' . $m['last_name']) ?></dd>
+          <dt class="col-sm-3">Phone</dt>
+          <dd class="col-sm-9"><?= htmlspecialchars($phone ?: '—') ?></dd>
+          <dt class="col-sm-3">Email</dt>
+          <dd class="col-sm-9"><?= htmlspecialchars($email ?: '—') ?></dd>
+          <dt class="col-sm-3">Address</dt>
+          <dd class="col-sm-9"><?= htmlspecialchars($m['address']) ?></dd>
+          <dt class="col-sm-3">Member since</dt>
+          <dd class="col-sm-9"><?= date('m-d-Y', strtotime($m['registration_date'])) ?></dd>
+          <dt class="col-sm-3">Status</dt>
+          <dd class="col-sm-9"><?= $badge ?></dd>
+          <dt class="col-sm-3">Expire</dt>
+          <dd class="col-sm-9"><?= $exp ? date('m-d-Y', strtotime($exp)) : '—' ?></dd>
+        </dl>
+      </div>
+      <div class="col-12 col-md-auto order-1 order-md-2 text-center"><img src="../assets/img/avatar.svg" alt="Member photo" class="rounded-3 border" width="160" height="160"></div>
     </div>
-    <div class="col-12 col-md-auto order-1 order-md-2 text-center"><img src="../assets/img/avatar.svg" alt="Member photo" class="rounded-3 border" width="160" height="160"></div>
   </div>
-</div></div>
+</div>
 
-<div class="card shadow-sm"><div class="card-body"><h2 class="h5 mb-3">Record payment</h2>
-<form class="row g-3" id="payForm" action="../actions/payment-add.php" method="post">     
-  <input type="hidden" name="member_id" value="<?= (int) $m['member_id'] ?>">
-  <div class="col-12"><label class="form-label" for="payName">Name</label>
-    <input class="form-control" id="payName" value="<?= htmlspecialchars($m['first_name'] . ' ' . $m['last_name']) ?>" readonly></div>
-  <div class="col-md-6"><label class="form-label" for="payType">Plan</label>
-    <select class="form-select" id="payType" name="plan" required>
-      <?php foreach ($plans as $p): ?>
-        <option value="<?= htmlspecialchars($p['plan_name']) ?>"><?= htmlspecialchars($p['plan_name']) ?> (&#8369;<?= number_format((float) $p['price']) ?>)</option>
-      <?php endforeach; ?>
-    </select></div>
-  <div class="col-md-6"><label class="form-label" for="payMethod">Method</label>
-    <select class="form-select" id="payMethod" name="method" required><option>Cash</option><option>Online</option></select></div>
-  <div class="col-12 text-end"><button class="btn btn-primary px-4" type="button" id="payConfirmBtn" data-bs-toggle="modal" data-bs-target="#confirmPayModal">Submit</button></div>
-</form></div></div>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h2 class="h5 mb-3">Record payment</h2>
+    <form class="row g-3" id="payForm" action="../actions/payment-add.php" method="post">
+      <input type="hidden" name="member_id" value="<?= (int) $m['member_id'] ?>">
+      <div class="col-12"><label class="form-label" for="payName">Name</label>
+        <input class="form-control" id="payName" value="<?= htmlspecialchars($m['first_name'] . ' ' . $m['last_name']) ?>" readonly>
+      </div>
+      <div class="col-md-6"><label class="form-label" for="payType">Plan</label>
+        <select class="form-select" id="payType" name="plan" required>
+          <?php foreach ($plans as $p): ?>
+            <option value="<?= htmlspecialchars($p['plan_name']) ?>"><?= htmlspecialchars($p['plan_name']) ?> (&#8369;<?= number_format((float) $p['price']) ?>)</option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="col-md-6"><label class="form-label" for="payMethod">Method</label>
+        <select class="form-select" id="payMethod" name="method" required>
+          <option>Cash</option>
+          <option>Online</option>
+        </select>
+      </div>
+      <div class="col-12 text-end"><button class="btn btn-primary px-4" type="button" id="payConfirmBtn" data-bs-toggle="modal" data-bs-target="#confirmPayModal">Submit</button></div>
+    </form>
+  </div>
+</div>
 
 <div class="modal fade" id="confirmPayModal" tabindex="-1" aria-labelledby="confirmPayLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">

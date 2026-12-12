@@ -6,8 +6,9 @@ $$;
 CREATE OR REPLACE FUNCTION fn_get_members(p_search VARCHAR DEFAULT NULL)
 RETURNS SETOF member LANGUAGE sql STABLE AS $$
     SELECT * FROM member
-    WHERE p_search IS NULL
-       OR CONCAT_WS(' ', member_code, first_name, last_name) ILIKE '%' || TRIM(p_search) || '%'
+    WHERE deleted_at IS NULL
+      AND (p_search IS NULL
+           OR CONCAT_WS(' ', member_code, first_name, last_name) ILIKE '%' || TRIM(p_search) || '%')
     ORDER BY member_id DESC;
 $$;
 
@@ -36,9 +37,33 @@ RETURNS TABLE (
         LIMIT 1
     ) ms ON true
     LEFT JOIN membership_plan mp ON ms.plan_id = mp.plan_id
-    WHERE p_search IS NULL
-       OR CONCAT_WS(' ', m.member_code, m.first_name, m.last_name) ILIKE '%' || TRIM(p_search) || '%'
+    WHERE m.deleted_at IS NULL
+      AND (p_search IS NULL
+           OR CONCAT_WS(' ', m.member_code, m.first_name, m.last_name) ILIKE '%' || TRIM(p_search) || '%')
     ORDER BY m.member_id DESC;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_get_trashed_members()
+RETURNS TABLE (
+    member_id INT,
+    member_code VARCHAR,
+    full_name TEXT,
+    contact_number VARCHAR,
+    email VARCHAR,
+    deleted_at TIMESTAMP,
+    days_left INT
+) LANGUAGE sql STABLE AS $$
+    SELECT
+        m.member_id,
+        m.member_code,
+        m.first_name || ' ' || m.last_name AS full_name,
+        m.contact_number,
+        m.email,
+        m.deleted_at,
+        GREATEST(0, 30 - EXTRACT(DAY FROM (CURRENT_TIMESTAMP - m.deleted_at))::INT) AS days_left
+    FROM member m
+    WHERE m.deleted_at IS NOT NULL
+    ORDER BY m.deleted_at DESC;
 $$;
 
 CREATE OR REPLACE FUNCTION fn_get_memberships(p_status VARCHAR DEFAULT NULL)
@@ -116,7 +141,7 @@ RETURNS TABLE (
     today_checkins BIGINT
 ) LANGUAGE sql STABLE AS $$
     SELECT
-        (SELECT COUNT(*) FROM member),
+        (SELECT COUNT(*) FROM member WHERE deleted_at IS NULL),
         (SELECT COUNT(*) FROM membership WHERE status = 'Active' AND expiration_date >= CURRENT_DATE),
         (SELECT COUNT(*) FROM membership WHERE status = 'Pending'),
         (SELECT COALESCE(SUM(amount), 0) FROM payment

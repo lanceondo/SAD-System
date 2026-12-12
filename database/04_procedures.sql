@@ -69,16 +69,41 @@ LANGUAGE plpgsql AS $$
 BEGIN
     PERFORM fn_assert_active_staff(p_staff_id);
 
-    IF NOT EXISTS (SELECT 1 FROM member WHERE member_id = p_member_id) THEN
-        RAISE EXCEPTION 'Member ID % not found.', p_member_id;
-    END IF;
+    UPDATE member
+    SET deleted_at = CURRENT_TIMESTAMP
+    WHERE member_id = p_member_id
+      AND deleted_at IS NULL;
 
-    IF EXISTS (SELECT 1 FROM membership WHERE member_id = p_member_id)
-        OR EXISTS (SELECT 1 FROM attendance WHERE member_id = p_member_id) THEN
-        RAISE EXCEPTION 'Cannot delete member ID % because it has membership or attendance records.', p_member_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Active member ID % not found.', p_member_id;
     END IF;
+END;
+$$;
 
-    DELETE FROM member WHERE member_id = p_member_id;
+CREATE OR REPLACE PROCEDURE sp_restore_member(p_member_id INT, p_staff_id INT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM fn_assert_active_staff(p_staff_id);
+
+    UPDATE member
+    SET deleted_at = NULL
+    WHERE member_id = p_member_id
+      AND deleted_at IS NOT NULL;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Trashed member ID % not found.', p_member_id;
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE sp_purge_expired_trash()
+LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM member m
+    WHERE m.deleted_at IS NOT NULL
+      AND m.deleted_at <= CURRENT_TIMESTAMP - INTERVAL '30 days'
+      AND NOT EXISTS (SELECT 1 FROM membership ms WHERE ms.member_id = m.member_id)
+      AND NOT EXISTS (SELECT 1 FROM attendance a WHERE a.member_id = m.member_id);
 END;
 $$;
 

@@ -20,6 +20,7 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([':id' => $id]);
 $m = $stmt->fetch();
+$isTrashed = !empty($m['deleted_at']);
 
 if (!$m) {
     http_response_code(404);

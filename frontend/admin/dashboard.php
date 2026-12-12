@@ -10,10 +10,14 @@ require __DIR__ . '/../backend/config/db.php';
 $pdo = getDbConnection();
 $s = $pdo->query(
     "WITH latest AS (
-         SELECT member_id, MAX(expiration_date) AS exp FROM membership GROUP BY member_id
+         SELECT ms.member_id, MAX(ms.expiration_date) AS exp
+         FROM membership ms
+         JOIN member m ON m.member_id = ms.member_id
+         WHERE m.deleted_at IS NULL
+         GROUP BY ms.member_id
      )
      SELECT
-         (SELECT COUNT(*) FROM member) AS total,
+         (SELECT COUNT(*) FROM member WHERE deleted_at IS NULL) AS total,
          (SELECT COUNT(*) FROM attendance WHERE check_in::date = CURRENT_DATE) AS visits,
          (SELECT COUNT(*) FROM latest WHERE exp >= CURRENT_DATE) AS active,
          (SELECT COUNT(*) FROM latest WHERE exp < CURRENT_DATE) AS expired"

@@ -43,7 +43,8 @@ CREATE TABLE member (
     contact_number VARCHAR(30) NOT NULL,
     email VARCHAR(150) NOT NULL,
     address TEXT NOT NULL,
-    registration_date DATE NOT NULL DEFAULT CURRENT_DATE
+    registration_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    deleted_at TIMESTAMP NULL
 );
 
 CREATE TABLE attendance (

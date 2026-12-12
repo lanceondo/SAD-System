@@ -8,41 +8,42 @@ $pdo = getDbConnection();
 $id   = (int) ($_GET['id'] ?? 0);
 $name = trim($_GET['name'] ?? '');
 
-// Find the member by name if no id was given
 if (!$id) {
-    $stmt = $pdo->prepare('SELECT member_id, first_name, last_name FROM fn_get_members(:n)');
-    $stmt->execute([':n' => $name]);
-    $found = $stmt->fetchAll();
+  $stmt = $pdo->prepare('SELECT member_id, first_name, last_name FROM fn_get_members(:n)');
+  $stmt->execute([':n' => $name]);
+  $found = $stmt->fetchAll();
 
-    if (count($found) === 0) {
-        header('Location: kiosk.php?msg=notfound');
-        exit;
-    }
-    if (count($found) > 1) {
-        require __DIR__ . '/includes/head.php';
-        ?>
-<body class="bg-dark text-light">
-  <main class="min-vh-100 d-flex align-items-center p-3">
-    <div class="container" style="max-width:40rem">
-      <h1 class="h3 fw-bold mb-4">Which one are you?</h1>
-      <div class="list-group">
-        <?php foreach ($found as $f): ?>
-          <a class="list-group-item list-group-item-action fs-5" href="kiosk-welcome.php?id=<?= (int) $f['member_id'] ?>"><?= htmlspecialchars($f['first_name'] . ' ' . $f['last_name']) ?></a>
-        <?php endforeach; ?>
-      </div>
-      <a class="btn btn-outline-light mt-4" href="kiosk.php">Back</a>
-    </div>
-  </main>
-</body>
-</html>
-        <?php
-        exit;
-    }
-    $id = (int) $found[0]['member_id'];
+  if (count($found) === 0) {
+    header('Location: kiosk.php?msg=notfound');
+    exit;
+  }
+  if (count($found) > 1) {
+    require __DIR__ . '/includes/head.php';
+?>
+
+    <body class="bg-dark text-light">
+      <main class="min-vh-100 d-flex align-items-center p-3">
+        <div class="container" style="max-width:40rem">
+          <h1 class="h3 fw-bold mb-4">Which one are you?</h1>
+          <div class="list-group">
+            <?php foreach ($found as $f): ?>
+              <a class="list-group-item list-group-item-action fs-5" href="kiosk-welcome.php?id=<?= (int) $f['member_id'] ?>"><?= htmlspecialchars($f['first_name'] . ' ' . $f['last_name']) ?></a>
+            <?php endforeach; ?>
+          </div>
+          <a class="btn btn-outline-light mt-4" href="kiosk.php">Back</a>
+        </div>
+      </main>
+    </body>
+
+    </html>
+<?php
+    exit;
+  }
+  $id = (int) $found[0]['member_id'];
 }
 
 $stmt = $pdo->prepare(
-    'SELECT m.member_id, m.first_name, m.last_name, ms.expiration_date,
+  'SELECT m.member_id, m.first_name, m.last_name, ms.expiration_date,
             (ms.expiration_date - CURRENT_DATE) AS days_left
      FROM member m
      LEFT JOIN LATERAL (
@@ -50,14 +51,14 @@ $stmt = $pdo->prepare(
          WHERE x.member_id = m.member_id
          ORDER BY x.expiration_date DESC LIMIT 1
      ) ms ON true
-     WHERE m.member_id = :id'
+     WHERE m.member_id = :id AND m.deleted_at IS NULL'
 );
 $stmt->execute([':id' => $id]);
 $m = $stmt->fetch();
 
 if (!$m) {
-    header('Location: kiosk.php?msg=notfound');
-    exit;
+  header('Location: kiosk.php?msg=notfound');
+  exit;
 }
 
 $active = $m['expiration_date'] !== null && $m['days_left'] >= 0;
@@ -70,10 +71,10 @@ require __DIR__ . '/includes/head.php';
     <div class="container" style="max-width:56rem">
       <?php
       $messages = [
-          'expired' => ['danger',  'Your membership has expired. Please see the front desk.'],
-          'already' => ['warning', 'You are already logged in. Tap Log-out when you leave.'],
-          'notin'   => ['warning', 'You have not logged in yet. Tap Log-in first.'],
-          'error'   => ['danger',  'Something went wrong. Please ask the front desk.'],
+        'expired' => ['danger',  'Your membership has expired. Please see the front desk.'],
+        'already' => ['warning', 'You are already logged in. Tap Log-out when you leave.'],
+        'notin'   => ['warning', 'You have not logged in yet. Tap Log-in first.'],
+        'error'   => ['danger',  'Something went wrong. Please ask the front desk.'],
       ];
       $note = $messages[$_GET['msg'] ?? ''] ?? null;
       if ($note): ?>
@@ -98,7 +99,7 @@ require __DIR__ . '/includes/head.php';
       <form class="row g-3" action="actions/kiosk-action.php" method="post">
         <input type="hidden" name="member_id" value="<?= (int) $m['member_id'] ?>">
         <div class="col-12 col-sm-6">
-          <button class="btn btn-warning fw-semibold w-100 py-5 display-6" type="submit" name="action" value="in"<?= $active ? '' : ' disabled' ?>>Log-in</button>
+          <button class="btn btn-warning fw-semibold w-100 py-5 display-6" type="submit" name="action" value="in" <?= $active ? '' : ' disabled' ?>>Log-in</button>
         </div>
         <div class="col-12 col-sm-6">
           <button class="btn btn-outline-light w-100 py-5 display-6" type="submit" name="action" value="out">Log-out</button>

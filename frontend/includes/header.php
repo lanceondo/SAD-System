@@ -1,10 +1,15 @@
 <?php
-// Expects: $role ('admin'|'staff'), $active (nav key), $title, $base
+$role   = $role ?? 'staff';
+$active = $active ?? '';
+$title  = $title ?? 'Gym';
+$base   = $base ?? '';
+
 $nav = [
     'dashboard'  => 'Dashboard',
     'members'    => 'Members',
     'activities' => 'Activities',
     'payments'   => 'Payments',
+    'trash'      => 'Trash Bin',
 ];
 if ($role === 'admin') {
     $nav['staffs'] = 'Staffs';
