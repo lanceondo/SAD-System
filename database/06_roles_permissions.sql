@@ -27,13 +27,24 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO gym_staff_role;
 
 GRANT EXECUTE ON FUNCTION fn_get_plans() TO gym_staff_role;
 GRANT EXECUTE ON FUNCTION fn_get_members(VARCHAR) TO gym_staff_role;
+GRANT EXECUTE ON FUNCTION fn_get_memberships(VARCHAR) TO gym_staff_role;
+GRANT EXECUTE ON FUNCTION fn_get_payments(INT) TO gym_staff_role;
+GRANT EXECUTE ON FUNCTION fn_get_dashboard_stats() TO gym_staff_role;
 
 GRANT EXECUTE ON PROCEDURE sp_create_member(INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT) TO gym_staff_role;
 GRANT EXECUTE ON PROCEDURE sp_update_member(INT, INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT) TO gym_staff_role;
 GRANT EXECUTE ON PROCEDURE sp_delete_member(INT, INT) TO gym_staff_role;
+GRANT EXECUTE ON PROCEDURE sp_create_membership(INT, INT, INT, DATE) TO gym_staff_role;
+GRANT EXECUTE ON PROCEDURE sp_update_membership_status(INT, INT, VARCHAR) TO gym_staff_role;
+GRANT EXECUTE ON PROCEDURE sp_record_payment(INT, INT, NUMERIC, VARCHAR, VARCHAR, VARCHAR) TO gym_staff_role;
+GRANT EXECUTE ON PROCEDURE sp_log_attendance(INT, INT) TO gym_staff_role;
 
 ALTER PROCEDURE sp_create_member(INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT) SECURITY DEFINER;
 ALTER PROCEDURE sp_update_member(INT, INT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT) SECURITY DEFINER;
 ALTER PROCEDURE sp_delete_member(INT, INT) SECURITY DEFINER;
+ALTER PROCEDURE sp_create_membership(INT, INT, INT, DATE) SECURITY DEFINER;
+ALTER PROCEDURE sp_update_membership_status(INT, INT, VARCHAR) SECURITY DEFINER;
+ALTER PROCEDURE sp_record_payment(INT, INT, NUMERIC, VARCHAR, VARCHAR, VARCHAR) SECURITY DEFINER;
+ALTER PROCEDURE sp_log_attendance(INT, INT) SECURITY DEFINER;
 
 GRANT gym_staff_role TO gym_app_user;

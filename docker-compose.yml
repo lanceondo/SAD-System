@@ -3,13 +3,34 @@ services:
     image: postgres:16
     container_name: gym_postgres
     environment:
-      POSTGRES_DB: gym_db
-      POSTGRES_USER: gym_admin
-      POSTGRES_PASSWORD: gym_admin_pass
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5433:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
+    command: >
+      postgres -c wal_level=replica -c max_wal_senders=10 -c max_replication_slots=10 -c hot_standby=on
+
+  db_standby:
+    image: postgres:16
+    container_name: gym_postgres_standby
+    depends_on:
+      - db
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg_standby_data:/var/lib/postgresql/data
+    entrypoint: >
+      bash -c " if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+        until pg_isready -h db -p 5432 -U ${POSTGRES_USER}; do sleep 2; done;
+        rm -rf /var/lib/postgresql/data/*;
+        pg_basebackup -h db -p 5432 -U ${POSTGRES_USER} -D /var/lib/postgresql/data -Fp -Xs -P -R;
+        chmod 0700 /var/lib/postgresql/data;
+      fi; exec docker-entrypoint.sh postgres -c hot_standby=on "
 
   web:
     build: ./backend
@@ -18,8 +39,16 @@ services:
       - db
     ports:
       - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_FALLBACK_HOST: db_standby
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      APP_DB_USER: gym_app_user
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-gym_app_pass}
     volumes:
       - ./backend:/var/www/html
 
 volumes:
   pg_data:
+  pg_standby_data:
