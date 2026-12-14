@@ -1,0 +1,3 @@
+-- This file used to load the 1,000,000 attendance rows.
+-- The seed now lives in 20_seed_1m.sql (it needs the member address columns added in 15,
+-- and it spreads the rows across several members). You can delete this file.

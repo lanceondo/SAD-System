@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16
+    container_name: gym_postgres
+    environment:
+      POSTGRES_DB: gym_db
+      POSTGRES_USER: gym_admin
+      POSTGRES_PASSWORD: gym_admin_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d
+
+  web:
+    build: ./backend
+    container_name: gym_php_web
+    environment:
+      GYM_DB_HOSTS: db,100.125.99.114,100.104.117.96
+    depends_on:
+      - db
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/var/www/html
+      - ./backend:/var/www/html/backend
+
+
+volumes:
+  pg_data:
